@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.5s, color 0.5s;
+        }
+        .container {
+            max-width: 480px;
+            width: 100%;
+            padding: 24px;
+            background: #161b22;
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            transition: background 0.5s;
+        }
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+        .timer-display {
+            text-align: center;
+            font-size: 72px;
+            font-weight: 300;
+            font-variant-numeric: tabular-nums;
+            margin: 20px 0;
+            letter-spacing: 4px;
+            color: #58a6ff;
+            transition: color 0.3s;
+        }
+        .phase-label {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 8px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .btn {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .btn:hover {
+            background: #30363d;
+            border-color: #58a6ff;
+        }
+        .btn-primary {
+            background: #238636;
+            border-color: #2ea043;
+        }
+        .btn-primary:hover {
+            background: #2ea043;
+        }
+        .btn-danger {
+            background: #da3633;
+            border-color: #f85149;
+        }
+        .btn-danger:hover {
+            background: #f85149;
+        }
+        .settings-panel {
+            margin: 20px 0;
+            padding: 16px;
+            background: #0d1117;
+            border-radius: 16px;
+        }
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 8px 0;
+        }
+        .setting-row label {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        .setting-row input[type="range"] {
+            width: 120px;
+            accent-color: #58a6ff;
+            background: #21262d;
+            height: 4px;
+            border-radius: 2px;
+        }
+        .setting-row input[type="number"] {
+            width: 60px;
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+        }
+        .audio-mixer {
+            margin: 16px 0;
+            padding: 12px;
+            background: #0d1117;
+            border-radius: 16px;
+        }
+        .audio-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 6px 0;
+        }
+        .audio-row label {
+            font-size: 14px;
+            flex: 1;
+        }
+        .audio-row input[type="range"] {
+            width: 100px;
+            accent-color: #58a6ff;
+        }
+        .audio-row .toggle-btn {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .audio-row .toggle-btn.active {
+            background: #238636;
+            border-color: #2ea043;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 16px 0;
+            padding: 12px;
+            background: #0d1117;
+            border-radius: 16px;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #58a6ff;
+        }
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.6;
+            margin-top: 4px;
+        }
+        .theme-slider {
+            margin: 12px 0;
+        }
+        .theme-slider label {
+            display: block;
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+        .theme-slider input {
+            width: 100%;
+            accent-color: #58a6ff;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 12px;
+            opacity: 0.4;
+        }
+        .audio-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #238636;
+            margin-right: 6px;
+            animation: pulse 1s infinite;
+        }
+        .audio-indicator.inactive {
+            background: #30363d;
+            animation: none;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <h1>🍅 Pomodoro</h1>
+    <div class="phase-label" id="phaseLabel">Focus</div>
+    <div class="timer-display" id="timerDisplay">25:00</div>
+    <div class="controls">
+        <button class="btn btn-primary" id="startBtn">Start</button>
+        <button class="btn" id="pauseBtn">Pause</button>
+        <button class="btn btn-danger" id="resetBtn">Reset</button>
+    </div>
+    <div class="settings-panel">
+        <div class="setting-row">
+            <label>Work (min)</label>
+            <input type="number" id="workDuration" value="25" min="1" max="90">
+        </div>
+        <div class="setting-row">
+            <label>Break (min)</label>
+            <input type="number" id="breakDuration" value="5" min="1" max="30">
+        </div>
+        <div class="setting-row">
+            <label>Long Break (min)</label>
+            <input type="number" id="longBreakDuration" value="15" min="1" max="60">
+        </div>
+        <div class="setting-row">
+            <label>Pomodoros until long break</label>
+            <input type="number" id="pomodorosUntilLong" value="4" min="1" max="10">
+        </div>
+    </div>
+    <div class="theme-slider">
+        <label>Theme Temperature: <span id="themeValue">Neutral</span></label>
+        <input type="range" id="themeSlider" min="0" max="100" value="50">
+    </div>
+    <div class="audio-mixer">
+        <div class="audio-row">
+            <label><span class="audio-indicator" id="rainIndicator"></span>Rain</label>
+            <button class="toggle-btn" id="rainToggle">Off</button>
+            <input type="range" id="rainVolume" min="0" max="100" value="50">
+        </div>
+        <div class="audio-row">
+            <label><span class="audio-indicator" id="fireIndicator"></span>Fire</label>
+            <button class="toggle-btn" id="fireToggle">Off</button>
+            <input type="range" id="fireVolume" min="0" max="100" value="50">
+        </div>
+        <div class="audio-row">
+            <label><span class="audio-indicator" id="wavesIndicator"></span>Waves</label>
+            <button class="toggle-btn" id="wavesToggle">Off</button>
+            <input type="range" id="wavesVolume" min="0" max="100" value="50">
+        </div>
+        <div class="audio-row">
+            <label><span class="audio-indicator" id="windIndicator"></span>Wind</label>
+            <button class="toggle-btn" id="windToggle">Off</button>
+            <input type="range" id="windVolume" min="0" max="100" value="50">
+        </div>
+        <div class="audio-row">
+            <label><span class="audio-indicator" id="cafeIndicator"></span>Cafe</label>
+            <button class="toggle-btn" id="cafeToggle">Off</button>
+            <input type="range" id="cafeVolume" min="0" max="100" value="50">
+        </div>
+    </div>
+    <div class="stats">
+        <div class="stat-item">
+            <div class="stat-value" id="completedPomodoros">0</div>
+            <div class="stat-label">Pomodoros</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" id="totalFocusMinutes">0</div>
+            <div class="stat-label">Focus Min</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" id="currentStreak">0</div>
+            <div class="stat-label">Streak</div>
+        </div>
+    </div>
+    <div class="footer">v1.0 · Data saved locally</div>
+</div>
+<script>
+    (function() {
+        'use strict';
+
+        // ========== State ==========
+        let state = {
+            phase: 'work', // 'work', 'break', 'longBreak'
+            timeLeft: 25 * 60,
+            isRunning: false,
+            workDuration: 25,
+            breakDuration: 5,
+            longBreakDuration: 15,
+            pomodorosUntilLong: 4,
+            completedPomodoros: 0,
+            totalFocusMinutes: 0,
+            currentStreak: 0,
+            themeValue: 50,
+            audioSettings: {
+                rain: { active: false, volume: 0.5 },
+                fire: { active: false, volume: 0.5 },
+                waves: { active: false, volume: 0.5 },
+                wind: { active: false, volume: 0.5 },
+                cafe: { active: false, volume: 0.5 }
+            }
+        };
+
+        // ========== DOM refs ==========
+        const timerDisplay = document.getElementById('timerDisplay');
+        const phaseLabel = document.getElementById('phaseLabel');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const workDurationInput = document.getElementById('workDuration');
+        const breakDurationInput = document.getElementById('breakDuration');
+        const longBreakDurationInput = document.getElementById('longBreakDuration');
+        const pomodorosUntilLongInput = document.getElementById('pomodorosUntilLong');
+        const themeSlider = document.getElementById('themeSlider');
+        const themeValue = document.getElementById('themeValue');
+        const completedPomodorosEl = document.getElementById('completedPomodoros');
+        const totalFocusMinutesEl = document.getElementById('totalFocusMinutes');
+        const currentStreakEl = document.getElementById('currentStreak');
+
+        // Audio toggles
+        const audioToggles = {
+            rain: { toggle: document.getElementById('rainToggle'), volume: document.getElementById('rainVolume'), indicator: document.getElementById('rainIndicator') },
+            fire: { toggle: document.getElementById('fireToggle'), volume: document.getElementById('fireVolume'), indicator: document.getElementById('fireIndicator') },
+            waves: { toggle: document.getElementById('wavesToggle'), volume: document.getElementById('wavesVolume'), indicator: document.getElementById('wavesIndicator') },
+            wind: { toggle: document.getElementById('windToggle'), volume: document.getElementById('windVolume'), indicator: document.getElementById('windIndicator') },
+            cafe: { toggle: document.getElementById('cafeToggle'), volume: document.getElementById('cafeVolume'), indicator: document.getElementById('cafeIndicator') }
+        };
+
+        // ========== Audio Context ==========
+        let audioCtx = null;
+        let audioBuffers = {};
+        let gainNodes = {};
+        let sourceNodes = {};
+        let audioInitialized = false;
+
+        // We'll generate simple noise-based sounds using Web Audio API (no external files needed)
+        function initAudio() {
+            if (audioInitialized) return;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                // Pre-create gain nodes for each sound
+                const sounds = ['rain', 'fire', 'waves', 'wind', 'cafe'];
+                sounds.forEach(name => {
+                    gainNodes[name] = audioCtx.createGain();
+                    gainNodes[name].connect(audioCtx.destination);
+                    gainNodes[name].gain.value = 0;
+                });
+                audioInitialized = true;
+            } catch(e) {
+                console.warn('Web Audio not supported');
+            }
+        }
+
+        function createNoiseBuffer(duration, type) {
+            const sampleRate = audioCtx.sampleRate;
+            const length = sampleRate * duration;
+            const buffer = audioCtx.createBuffer(1, length, sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < length; i++) {
+                let sample = 0;
+                switch(type) {
+                    case 'rain':
+                        sample = (Math.random() * 2 - 1) * 0.3;
+                        break;
+                    case 'fire':
+                        sample = (Math.random() * 2 - 1) * 0.2 + Math.sin(i * 0.01) * 0.1;
+                        break;
+                    case 'waves':
+                        sample = Math.sin(i * 0.002) * 0.3 + (Math.random() * 2 - 1) * 0.1;
+                        break;
+                    case 'wind':
+                        sample = (Math.random() * 2 - 1) * 0.15 + Math.sin(i * 0.003) * 0.2;
+                        break;
+                    case 'cafe':
+                        sample = (Math.random() * 2 - 1) * 0.1 + Math.sin(i * 0.005) * 0.05 + (Math.random() > 0.99 ? 0.3 : 0);
+                        break;
+                    default:
+                        sample = Math.random() * 2 - 1;
+                }
+                data[i] = sample;
+            }
+            return buffer;
+        }
+
+        function startSound(name) {
+            if (!audioInitialized || !audioCtx) return;
+            // Stop previous
+            if (sourceNodes[name]) {
+                try { sourceNodes[name].stop(); } catch(e) {}
+            }
+            const buffer = createNoiseBuffer(30, name); // 30 second loop
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.loop = true;
+            source.connect(gainNodes[name]);
+            source.start();
+            sourceNodes[name] = source;
+            gainNodes[name].gain.value = state.audioSettings[name].volume * 0.5;
+        }
+
+        function stopSound(name) {
+            if (sourceNodes[name]) {
+                try { sourceNodes[name].stop(); } catch(e) {}
+                sourceNodes[name] = null;
+            }
+            if (gainNodes[name]) {
+                gainNodes[name].gain.value = 0;
+            }
+        }
+
+        function updateAudio(name) {
+            const setting = state.audioSettings[name];
+            if (setting.active) {
+                if (!sourceNodes[name]) {
+                    startSound(name);
+                } else {
+                    gainNodes[name].gain.value = setting.volume * 0.5;
+                }
+            } else {
+                stopSound(name);
+            }
+            // Update UI indicator
+            const el = audioToggles[name];
+            if (el) {
+                el.toggle.textContent = setting.active ? 'On' : 'Off';
+                el.toggle.classList.toggle('active', setting.active);
+                el.indicator.classList.toggle('inactive', !setting.active);
+            }
+        }
+
+        // ========== Theme ==========
+        function applyTheme(value) {
+            const v = parseInt(value);
+            let bg, text, accent, containerBg;
+            if (v < 33) {
+                // Cool blue
+                bg = '#0a0e1a';
+                text = '#b0c4de';
+                accent = '#4a9eff';
+                containerBg = '#111827';
+                themeValue.textContent = 'Cool';
+            } else if (v < 66) {
+                // Neutral dark
+                bg = '#0d1117';
+                text = '#c9d1d9';
+                accent = '#58a6ff';
+                containerBg = '#161b22';
+                themeValue.textContent = 'Neutral';
+            } else {
+                // Warm purple
+                bg = '#1a0e1a';
+                text = '#d4c4d9';
+                accent = '#c084fc';
+                containerBg = '#221822';
+                themeValue.textContent = 'Warm';
+            }
